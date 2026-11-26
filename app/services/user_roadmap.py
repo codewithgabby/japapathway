@@ -345,73 +345,74 @@ class UserRoadmapService:
         return summaries
 
 
-@staticmethod
-async def get_roadmap_summary(
-    db: AsyncSession,
-    user_id: str,
-    roadmap_id: str | None = None,
-) -> dict:
-    try:
-        roadmap = await UserRoadmapService.get_user_roadmap(
-            db,
-            user_id,
-            roadmap_id,
-        )
-        pathway = await PathwayService.get_pathway_by_id(
-            db,
-            str(roadmap.pathway_id),
-        )
+    @staticmethod
+    async def get_roadmap_summary(
+        db: AsyncSession,
+        user_id: str,
+        roadmap_id: str | None = None,
+    ) -> dict:
+        try:
+            roadmap = await UserRoadmapService.get_user_roadmap(
+                db,
+                user_id,
+                roadmap_id,
+            )
 
-        # Get next pending step
-        steps = await UserRoadmapService.get_roadmap_steps(
-            db,
-            str(roadmap.id),
-        )
-        next_step = None
+            pathway = await PathwayService.get_pathway_by_id(
+                db,
+                str(roadmap.pathway_id),
+            )
 
-        for step in steps:
-            if step.status != StepStatus.COMPLETED:
-                next_step = {
-                    "id": str(step.roadmap_step_id),
-                    "title": step.step_title,
-                    "order": step.step_order,
-                }
-                break
+            # Get next pending step
+            steps = await UserRoadmapService.get_roadmap_steps(
+                db,
+                str(roadmap.id),
+            )
+            next_step = None
 
-        completed_steps = sum(
-            1 for step in steps
-            if step.status == StepStatus.COMPLETED
-        )
+            for step in steps:
+                if step.status != StepStatus.COMPLETED:
+                    next_step = {
+                        "id": str(step.roadmap_step_id),
+                        "title": step.step_title,
+                        "order": step.step_order,
+                    }
+                    break
 
-        total_steps = len(steps)
+            completed_steps = sum(
+                1 for step in steps
+                if step.status == StepStatus.COMPLETED
+            )
 
-        progress_percentage = (
-            int((completed_steps / total_steps) * 100)
-            if total_steps > 0
-            else 0
-        )
+            total_steps = len(steps)
 
-        return {
-            "id": str(roadmap.id),
-            "pathway_id": str(roadmap.pathway_id),
-            "pathway_name": pathway.name,
-            "pathway_slug": pathway.slug,
-            "status": roadmap.status,
-            "completed_steps": completed_steps,
-            "total_steps": total_steps,
-            "progress_percentage": progress_percentage,
-            "next_step": next_step,
-        }
+            progress_percentage = (
+                int((completed_steps / total_steps) * 100)
+                if total_steps > 0
+                else 0
+            )
 
-    except NotFoundException:
-        return {
-            "id": None,
-            "pathway_id": None,
-            "pathway_name": None,
-            "pathway_slug": None,
-            "status": "no_roadmap",
-            "completed_steps": 0,
-            "total_steps": 0,
-            "progress_percentage": 0,
-            "next_step": None,
-        }
+            return {
+                "id": str(roadmap.id),
+                "pathway_id": str(roadmap.pathway_id),
+                "pathway_name": pathway.name,
+                "pathway_slug": pathway.slug,
+                "status": roadmap.status,
+                "completed_steps": completed_steps,
+                "total_steps": total_steps,
+                "progress_percentage": progress_percentage,
+                "next_step": next_step,
+            }
+
+        except NotFoundException:
+            return {
+                "id": None,
+                "pathway_id": None,
+                "pathway_name": None,
+                "pathway_slug": None,
+                "status": "no_roadmap",
+                "completed_steps": 0,
+                "total_steps": 0,
+                "progress_percentage": 0,
+                "next_step": None,
+            }
